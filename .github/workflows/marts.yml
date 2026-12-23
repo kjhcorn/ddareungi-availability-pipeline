@@ -1,0 +1,25 @@
+name: build-marts
+
+on:
+  schedule:
+    - cron: "40 15 * * *"      # 매일 00:40 KST
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: 뷰·집계 테이블 다시 만들기
+        env:
+          GCP_PROJECT: ${{ secrets.GCP_PROJECT }}
+        run: python -m src.build_marts

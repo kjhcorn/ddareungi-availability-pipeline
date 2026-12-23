@@ -1,0 +1,26 @@
+name: collect
+
+on:
+  schedule:
+    - cron: "7 * * * *"        # 매시 7분(UTC 기준이지만 매시간이라 상관없음). 정시는 GitHub 대기열이 몰려 늦어지기 쉬움
+  workflow_dispatch: {}         # Actions 탭에서 수동 실행
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: 수집 → 검사 → BigQuery 적재
+        env:
+          SEOUL_API_KEY: ${{ secrets.SEOUL_API_KEY }}
+          GCP_PROJECT: ${{ secrets.GCP_PROJECT }}
+        run: python -m src.collect
